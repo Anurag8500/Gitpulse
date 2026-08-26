@@ -18,24 +18,27 @@ GitPulse aims to answer questions such as:
 
 ## Current Status
 
-### Phase 0 — GitHub Data Pipeline
+### Phase 1 — Foundation & GitHub Data Pipeline (Completed)
 
 - [x] Project initialized
 - [x] Python virtual environment configured
-- [x] GitHub API client
+- [x] GitHub REST API client
 - [x] Environment variable configuration
-- [x] GitHub user data retrieval
-- [x] GitHub activity retrieval
-- [x] Raw JSON data persistence
-- [x] Basic event analysis
-- [ ] Advanced analytics
-- [ ] Pandas data pipeline
-- [ ] Visualization
-- [ ] Machine learning
-- [ ] Developer behavior modeling
-- [ ] AI agent
-- [ ] Backend API
-- [ ] Web dashboard
+- [x] GitHub user profile & recent event data retrieval
+- [x] Active repository extraction from events
+- [x] Raw JSON data persistence with timestamped filenames
+- [x] CLI reporting showing event types and active repositories
+
+### Upcoming Phases (2 to 10)
+- [ ] Phase 2 — Robust Data Collection & Testing
+- [ ] Phase 3 — Pandas Data Pipeline & GraphQL Integration
+- [ ] Phase 4 — Developer Analytics Engine
+- [ ] Phase 5 — Machine Learning Engine
+- [ ] Phase 6 — Scheduled Collection & Notifications
+- [ ] Phase 7 — Backend API
+- [ ] Phase 8 — AI Agent (GitPulse Agent)
+- [ ] Phase 9 — Web Dashboard
+- [ ] Phase 10 — Deployment, Polish & Developer Digital Twin
 
 ## Architecture
 
@@ -69,7 +72,7 @@ AI Agent
    GITHUB_USERNAME=your_github_username
    GITHUB_TOKEN=your_github_personal_access_token
    ```
-3. **Run the Phase 0 pipeline**:
+3. **Run the Phase 1 pipeline**:
    ```bash
    python src/main.py
    ```

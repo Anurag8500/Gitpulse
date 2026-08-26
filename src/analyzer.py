@@ -37,3 +37,16 @@ class ActivityAnalyzer:
             for event in events
             if event.get("type") == "IssuesEvent"
         )
+
+    def extract_active_repositories(self, events: list) -> list[str]:
+        """Extract unique repository names from events, ordered by activity frequency."""
+
+        repos = [
+            event.get("repo", {}).get("name")
+            for event in events
+            if event.get("repo")
+        ]
+        # Filter out None/empty values
+        repos = [r for r in repos if r]
+        
+        return [repo for repo, _ in Counter(repos).most_common()]

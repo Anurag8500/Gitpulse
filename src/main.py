@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -59,7 +60,8 @@ def main() -> None:
 
     events = client.get_events()
 
-    raw_data_path = Path("data/raw/github_events.json")
+    date_str = datetime.now().strftime("%Y-%m-%d")
+    raw_data_path = Path(f"data/raw/github_events_{date_str}.json")
 
     save_json(events, raw_data_path)
 
@@ -77,6 +79,15 @@ def main() -> None:
     print(f"Push Events:         {push_events}")
     print(f"Pull Requests:       {pull_request_events}")
     print(f"Issues:              {issue_events}")
+
+    active_repos = analyzer.extract_active_repositories(events)
+    print("\nActive Repositories")
+    print("-" * 40)
+    if active_repos:
+        for repo in active_repos:
+            print(f"- {repo}")
+    else:
+        print("No active repositories found in recent events.")
 
     print("\nAll Event Types")
     print("-" * 40)
