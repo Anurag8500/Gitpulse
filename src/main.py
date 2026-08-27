@@ -1,104 +1,102 @@
-from datetime import datetime
-import json
+import logging
 import os
+from datetime import datetime
 from pathlib import Path
-
 from dotenv import load_dotenv
 
 try:
     from .analyzer import ActivityAnalyzer
     from .github_client import GitHubClient
+    from .data_collector import DataCollector
+    from .logger import setup_logging
 except ImportError:
     from analyzer import ActivityAnalyzer
     from github_client import GitHubClient
+    from data_collector import DataCollector
+    from logger import setup_logging
 
-
-# Load variables from the .env file.
+# Load environment variables
 load_dotenv()
 
-
-# Read configuration.
-GITHUB_USERNAME = os.getenv("GITHUB_USERNAME")
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-
-
-def save_json(data: object, file_path: Path) -> None:
-    """Save Python data as formatted JSON."""
-
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-
-    with file_path.open("w", encoding="utf-8") as file:
-        json.dump(data, file, indent=2)
+# Setup logging (defaults to INFO console logging, DEBUG file logging)
+setup_logging()
+logger = logging.getLogger("gitpulse.main")
 
 
 def main() -> None:
-    """Run the GitPulse Phase 0 pipeline."""
+    """Run the GitPulse Phase 2 collection and analysis pipeline."""
+    username = os.getenv("GITHUB_USERNAME")
+    token = os.getenv("GITHUB_TOKEN")
 
-    if not GITHUB_USERNAME:
-        raise ValueError(
-            "GITHUB_USERNAME is missing. Check your .env file."
-        )
+    if not username:
+        logger.error("GITHUB_USERNAME environment variable is missing. Please check your .env file.")
+        return
 
-    print("=" * 40)
-    print("            G I T P U L S E")
-    print("     Personal Developer Intelligence")
-    print("=" * 40)
+    logger.info("=" * 45)
+    logger.info("            G I T P U L S E")
+    logger.info("     Personal Developer Intelligence")
+    logger.info("=" * 45)
 
-    client = GitHubClient(
-        username=GITHUB_USERNAME,
-        token=GITHUB_TOKEN,
-    )
+    # Initialize GitHub client
+    client = GitHubClient(username=username, token=token)
 
-    print("\nFetching GitHub profile...")
+    # Initialize data collector
+    collector = DataCollector(client=client)
 
-    user = client.get_user()
+    # Collect all user data paginated and with cache and retry support
+    logger.info("Starting orchestrated data collection...")
+    collected = collector.collect_all()
 
-    print(f"GitHub User: {user['login']}")
-    print(f"Public Repositories: {user['public_repos']}")
+    user_profile = collected.get("user")
+    events = collected.get("events") or []
 
-    print("\nFetching recent GitHub activity...")
-
-    events = client.get_events()
-
-    date_str = datetime.now().strftime("%Y-%m-%d")
-    raw_data_path = Path(f"data/raw/github_events_{date_str}.json")
-
-    save_json(events, raw_data_path)
-
-    analyzer = ActivityAnalyzer()
-
-    event_counts = analyzer.count_event_types(events)
-
-    push_events = analyzer.count_push_events(events)
-    pull_request_events = analyzer.count_pull_request_events(events)
-    issue_events = analyzer.count_issue_events(events)
-
-    print("\nRecent Activity")
-    print("-" * 40)
-    print(f"Total Events:        {len(events)}")
-    print(f"Push Events:         {push_events}")
-    print(f"Pull Requests:       {pull_request_events}")
-    print(f"Issues:              {issue_events}")
-
-    active_repos = analyzer.extract_active_repositories(events)
-    print("\nActive Repositories")
-    print("-" * 40)
-    if active_repos:
-        for repo in active_repos:
-            print(f"- {repo}")
+    # Display profile overview
+    if user_profile:
+        logger.info("-" * 45)
+        logger.info(f"GitHub User:         {user_profile.get('login')}")
+        logger.info(f"Public Repositories: {user_profile.get('public_repos')}")
+        logger.info(f"Followers:           {user_profile.get('followers')}")
+        logger.info("-" * 45)
     else:
-        print("No active repositories found in recent events.")
+        logger.warning("User profile was not collected. Skipping profile overview.")
 
-    print("\nAll Event Types")
-    print("-" * 40)
+    # Execute analyzer if events were successfully fetched
+    if events:
+        analyzer = ActivityAnalyzer()
 
-    for event_type, count in event_counts.most_common():
-        print(f"{event_type:<25} {count}")
+        event_counts = analyzer.count_event_types(events)
+        push_events = analyzer.count_push_events(events)
+        pull_request_events = analyzer.count_pull_request_events(events)
+        issue_events = analyzer.count_issue_events(events)
 
-    print(f"\nRaw data saved to: {raw_data_path}")
+        logger.info("Recent Activity Summary")
+        logger.info("-" * 45)
+        logger.info(f"Total Events Fetched:  {len(events)}")
+        logger.info(f"Push Events:           {push_events}")
+        logger.info(f"Pull Request Events:   {pull_request_events}")
+        logger.info(f"Issues Events:         {issue_events}")
+        logger.info("-" * 45)
 
-    print("\nData collection successful.")
-    print("=" * 40)
+        active_repos = analyzer.extract_active_repositories(events)
+        logger.info("Most Active Repositories")
+        logger.info("-" * 45)
+        if active_repos:
+            for repo in active_repos:
+                logger.info(f"- {repo}")
+        else:
+            logger.info("No active repositories identified in recent events.")
+        logger.info("-" * 45)
+
+        logger.info("Detailed Event Breakdown")
+        logger.info("-" * 45)
+        for event_type, count in event_counts.most_common():
+            logger.info(f"{event_type:<25} {count}")
+        logger.info("-" * 45)
+    else:
+        logger.warning("No recent events were fetched during this run.")
+
+    logger.info("GitPulse Phase 2 execution run finished successfully.")
+    logger.info("=" * 45)
 
 
 if __name__ == "__main__":
