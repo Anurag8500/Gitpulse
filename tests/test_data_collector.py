@@ -76,7 +76,9 @@ def test_collect_all_partial_failure(github_client, mocker, tmp_path, sample_use
 
     # Verify commits were still saved for octocat/Hello-World
     assert "octocat/Hello-World" in results["commits"]
-    assert "octocat/Spoon-Knife" not in results["commits"]  # Failed gracefully
+    assert "octocat/Spoon-Knife" in results["commits"]
+    assert results["commits"]["octocat/Spoon-Knife"]["commits"] == []
+    assert results["commits"]["octocat/Spoon-Knife"]["languages"] == {"Python": 100}
 
     timestamp = datetime.now().strftime("%Y-%m-%d")
     commits_file = tmp_path / f"github_commits_{timestamp}.json"
